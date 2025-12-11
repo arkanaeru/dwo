@@ -1,14 +1,19 @@
 // lib/api.js
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE;
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-export async function fetchApi(path) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    // biar selalu ambil data terbaru
-    cache: 'no-store',
+export async function fetchApi(path, options = {}) {
+  // pastikan path selalu diawali dengan /api/...
+  const url = `${BASE_URL}${path}`;
+
+  const res = await fetch(url, {
+    cache: 'no-store', // biar SSR selalu terbaru
+    ...options,
   });
 
   if (!res.ok) {
-    throw new Error(`Fetch error: ${res.status} ${res.statusText}`);
+    console.error('fetchApi error:', res.status, res.statusText, url);
+    throw new Error(`API error: ${res.status} ${res.statusText}`);
   }
 
   return res.json();
