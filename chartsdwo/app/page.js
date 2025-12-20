@@ -1,4 +1,4 @@
-// app/page.jsx
+// chartsdwo/app/page.jsx
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -19,7 +19,6 @@ function formatNumber(num) {
 function formatCurrency(num) {
   const n = Number(num || 0);
   if (Number.isNaN(n)) return '-';
-  // ganti ke "Rp " kalau mau full IDR
   return '$' + formatNumber(n);
 }
 
@@ -37,7 +36,7 @@ const PRODUCT_COLORS = [
 ];
 
 export default function HomePage() {
-  // range tahun sama kayak yang dipakai di sales: 2011–2015 (bisa disesuaikan)
+  // range tahun sama kayak sales: 2011–2015 (sesuaikan)
   const years = useMemo(() => {
     const arr = [];
     for (let y = 2011; y <= 2015; y++) arr.push(y);
@@ -46,12 +45,27 @@ export default function HomePage() {
 
   const [year, setYear] = useState(2013);
   const [loading, setLoading] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const [overview, setOverview] = useState(null);
   const [growth, setGrowth] = useState([]);
   const [costLocations, setCostLocations] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
+
+  const handleLogout = async () => {
+    try {
+      setLogoutLoading(true);
+      await fetchApi('/api/auth/logout', { method: 'POST' });
+      // middleware Next bakal ngarahin user balik ke /login
+      window.location.href = '/login';
+    } catch (e) {
+      console.error(e);
+      alert('Logout gagal');
+    } finally {
+      setLogoutLoading(false);
+    }
+  };
 
   // load data setiap kali tahun berubah
   useEffect(() => {
@@ -71,7 +85,7 @@ export default function HomePage() {
         setGrowth(growthRes || []);
         setCostLocations(costRes || []);
 
-        // Bentuk data donut dari top products
+        // donut dari top products
         if (topRes && Array.isArray(topRes.top)) {
           const items = topRes.top.map((p, i) => ({
             name: p.ProductName,
@@ -83,7 +97,7 @@ export default function HomePage() {
             items.push({
               name: 'Others',
               value: Number(topRes.others),
-              color: '#94a3b8', // abu-abu untuk "lainnya"
+              color: '#94a3b8',
             });
           }
 
@@ -118,7 +132,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* HEADER + FILTER TAHUN */}
+      {/* TOP BAR: TITLE + FILTER + LOGOUT */}
       <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
@@ -130,30 +144,33 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="year"
-            className="text-xs font-medium text-slate-600"
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="year" className="text-xs font-medium text-slate-600">
+              Tahun:
+            </label>
+            <select
+              id="year"
+              className="text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            {loading && <span className="text-[10px] text-slate-400">Memuat…</span>}
+          </div>
+
+          <button
+            onClick={handleLogout}
+            disabled={logoutLoading}
+            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-60"
           >
-            Tahun:
-          </label>
-          <select
-            id="year"
-            className="text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white"
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          {loading && (
-            <span className="text-[10px] text-slate-400">
-              Memuat data...
-            </span>
-          )}
+            {logoutLoading ? 'Logging out…' : 'Logout'}
+          </button>
         </div>
       </header>
 
@@ -163,7 +180,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ROW 0: 3 CARD UTAMA (SALES / WORK ORDER / WORK ORDER ROUTING) */}
+      {/* ROW 0: 3 CARD UTAMA */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <DomainCard
           title="Sales"
@@ -171,14 +188,8 @@ export default function HomePage() {
           mainValue={formatCurrency(margin?.revenue)}
           mainLabel="Total Revenue"
           items={[
-            {
-              label: 'Total Orders',
-              value: formatNumber(sales?.totalOrders),
-            },
-            {
-              label: 'Gross Margin',
-              value: formatCurrency(margin?.margin),
-            },
+            { label: 'Total Orders', value: formatNumber(sales?.totalOrders) },
+            { label: 'Gross Margin', value: formatCurrency(margin?.margin) },
           ]}
           gradient="from-violet-500 to-indigo-500"
           link="/sales"
@@ -191,15 +202,10 @@ export default function HomePage() {
           mainValue={formatNumber(production?.totalScrapQty)}
           mainLabel="Total Scrap Qty"
           items={[
-            {
-              label: 'Work Orders (jika tersedia)',
-              value: formatNumber(production?.totalWorkOrders),
-            },
+            { label: 'Work Orders (jika tersedia)', value: formatNumber(production?.totalWorkOrders) },
             {
               label: 'Scrap Rate',
-              value: production?.scrapRate
-                ? `${Number(production.scrapRate).toFixed(1)}%`
-                : '–',
+              value: production?.scrapRate ? `${Number(production.scrapRate).toFixed(1)}%` : '–',
             },
           ]}
           gradient="from-emerald-500 to-lime-400"
@@ -213,16 +219,10 @@ export default function HomePage() {
           mainValue={formatCurrency(totalRoutingCost)}
           mainLabel="Total Routing Cost"
           items={[
-            {
-              label: 'Total Hours',
-              value: formatNumber(totalRoutingHours),
-            },
+            { label: 'Total Hours', value: formatNumber(totalRoutingHours) },
             {
               label: 'Top Location',
-              value:
-                costLocations && costLocations.length > 0
-                  ? costLocations[0].LocationName
-                  : '–',
+              value: costLocations && costLocations.length > 0 ? costLocations[0].LocationName : '–',
             },
           ]}
           gradient="from-orange-500 to-rose-500"
@@ -231,9 +231,8 @@ export default function HomePage() {
         />
       </section>
 
-      {/* ROW 1: BIG SALES OVERVIEW + DONUT HIGH DEMAND PRODUCTS */}
+      {/* ROW 1: SALES OVERVIEW + DONUT */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* BIG SALES CARD */}
         <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-100 p-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
             <div>
@@ -244,41 +243,29 @@ export default function HomePage() {
                 Tren Revenue & Margin · {year}
               </h2>
               <p className="text-[11px] text-slate-500 mt-1">
-                Menggambarkan perubahan total penjualan dan margin kotor per bulan di tahun {year}.
+                Perubahan total penjualan dan margin kotor per bulan di tahun {year}.
               </p>
             </div>
 
-            {/* Fake tabs, purely visual */}
             <div className="flex items-center gap-2 text-[11px] bg-slate-50 rounded-full px-1 py-1">
-              <button className="px-3 py-1 rounded-full text-slate-400">
-                Daily
-              </button>
-              <button className="px-3 py-1 rounded-full text-slate-400">
-                Weekly
-              </button>
+              <button className="px-3 py-1 rounded-full text-slate-400">Daily</button>
+              <button className="px-3 py-1 rounded-full text-slate-400">Weekly</button>
               <button className="px-3 py-1 rounded-full bg-slate-900 text-white shadow-sm">
                 Monthly
               </button>
-              <button className="px-3 py-1 rounded-full text-slate-400">
-                Yearly
-              </button>
+              <button className="px-3 py-1 rounded-full text-slate-400">Yearly</button>
             </div>
           </div>
 
-          {/* ringkasan singkat */}
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-4">
             <div>
-              <p className="text-xs text-slate-500">
-                Total Revenue (Year {year})
-              </p>
+              <p className="text-xs text-slate-500">Total Revenue (Year {year})</p>
               <p className="text-3xl font-semibold text-slate-900">
                 {formatCurrency(margin?.revenue)}
               </p>
             </div>
             <div className="md:text-right">
-              <p className="text-xs text-slate-500">
-                Total Orders (Year {year})
-              </p>
+              <p className="text-xs text-slate-500">Total Orders (Year {year})</p>
               <p className="text-xl font-semibold text-slate-900">
                 {formatNumber(sales?.totalOrders)}
               </p>
@@ -291,37 +278,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* line chart */}
           <div className="h-48 md:h-56">
             <OverviewLineChart data={growth} />
           </div>
 
-          {/* small stats row */}
           <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
-            <SmallStat
-              label="Total Revenue"
-              value={formatCurrency(margin?.revenue)}
-              color="text-violet-600"
-            />
-            <SmallStat
-              label="Total Margin"
-              value={formatCurrency(margin?.margin)}
-              color="text-emerald-600"
-            />
-            <SmallStat
-              label="Total Cost"
-              value={formatCurrency(margin?.cost)}
-              color="text-amber-600"
-            />
-            <SmallStat
-              label="Scrap Qty (All)"
-              value={formatNumber(production?.totalScrapQty)}
-              color="text-rose-600"
-            />
+            <SmallStat label="Total Revenue" value={formatCurrency(margin?.revenue)} color="text-violet-600" />
+            <SmallStat label="Total Margin" value={formatCurrency(margin?.margin)} color="text-emerald-600" />
+            <SmallStat label="Total Cost" value={formatCurrency(margin?.cost)} color="text-amber-600" />
+            <SmallStat label="Scrap Qty (All)" value={formatNumber(production?.totalScrapQty)} color="text-rose-600" />
           </div>
         </div>
 
-        {/* DONUT: HIGH-DEMAND PRODUCTS */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 flex flex-col">
           <div className="flex items-center justify-between mb-1">
             <div>
@@ -342,13 +310,8 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               {topProducts.map((d) => (
                 <div key={d.name} className="flex items-center gap-1">
-                  <span
-                    className="inline-block h-2 w-2 rounded-full"
-                    style={{ backgroundColor: d.color }}
-                  />
-                  <span className="text-slate-500 truncate max-w-[110px]">
-                    {d.name}
-                  </span>
+                  <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: d.color }} />
+                  <span className="text-slate-500 truncate max-w-[110px]">{d.name}</span>
                 </div>
               ))}
             </div>
@@ -364,11 +327,8 @@ export default function HomePage() {
 
       {/* ROW 2: QUICK INSIGHT + COST TABLE */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Quick Insight */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5">
-          <h2 className="text-sm font-semibold text-slate-900 mb-1">
-            Quick Insight
-          </h2>
+          <h2 className="text-sm font-semibold text-slate-900 mb-1">Quick Insight</h2>
           <p className="text-[11px] text-slate-500 mb-4">
             Beberapa pertanyaan bisnis yang bisa dijawab dari dashboard ini.
           </p>
@@ -379,53 +339,44 @@ export default function HomePage() {
                 ↑
               </span>
               <div>
-                <p className="font-semibold text-slate-800">
-                  Pertumbuhan revenue & margin
-                </p>
+                <p className="font-semibold text-slate-800">Pertumbuhan revenue & margin</p>
                 <p className="text-slate-500">
-                  Gunakan tren di panel <span className="font-semibold">Sales</span> untuk melihat
-                  apakah kenaikan penjualan diikuti kenaikan margin, atau justru margin menurun.
+                  Cek panel <span className="font-semibold">Sales</span> buat lihat:
+                  revenue naik bareng margin, atau margin malah turun.
                 </p>
               </div>
             </li>
+
             <li className="flex items-start gap-3">
               <span className="mt-0.5 h-6 w-6 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-sm">
                 🧭
               </span>
               <div>
-                <p className="font-semibold text-slate-800">
-                  Efektivitas produksi & scrap
-                </p>
+                <p className="font-semibold text-slate-800">Efektivitas produksi & scrap</p>
                 <p className="text-slate-500">
-                  Panel <span className="font-semibold">Work Order</span> membantu melihat seberapa
-                  besar scrap yang terjadi dan apakah perlu investigasi lebih lanjut.
+                  Panel <span className="font-semibold">Work Order</span> bantu lihat scrap banyak/nggak dan perlu investigasi.
                 </p>
               </div>
             </li>
+
             <li className="flex items-start gap-3">
               <span className="mt-0.5 h-6 w-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm">
                 ⚙️
               </span>
               <div>
-                <p className="font-semibold text-slate-800">
-                  Lokasi dengan biaya tertinggi
-                </p>
+                <p className="font-semibold text-slate-800">Lokasi dengan biaya tertinggi</p>
                 <p className="text-slate-500">
-                  Panel <span className="font-semibold">Work Order Routing</span> membantu mengidentifikasi lokasi produksi
-                  dengan cost dan jam kerja tertinggi.
+                  Panel <span className="font-semibold">Work Order Routing</span> bantu deteksi lokasi yang jam & cost paling gede.
                 </p>
               </div>
             </li>
           </ul>
         </div>
 
-        {/* Cost per Location Table */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Cost by Location
-              </h2>
+              <h2 className="text-sm font-semibold text-slate-900">Cost by Location</h2>
               <p className="text-[11px] text-slate-500">
                 Lokasi dengan biaya routing produksi tertinggi di tahun {year}.
               </p>
@@ -439,15 +390,9 @@ export default function HomePage() {
             <table className="min-w-full text-xs mx-3">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="text-left p-2 font-semibold text-slate-600">
-                    Location
-                  </th>
-                  <th className="text-right p-2 font-semibold text-slate-600">
-                    Total Hours
-                  </th>
-                  <th className="text-right p-2 font-semibold text-slate-600">
-                    Total Cost
-                  </th>
+                  <th className="text-left p-2 font-semibold text-slate-600">Location</th>
+                  <th className="text-right p-2 font-semibold text-slate-600">Total Hours</th>
+                  <th className="text-right p-2 font-semibold text-slate-600">Total Cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -459,12 +404,8 @@ export default function HomePage() {
                     } hover:bg-emerald-50/60 transition-colors`}
                   >
                     <td className="p-2">{row.LocationName}</td>
-                    <td className="p-2 text-right">
-                      {formatNumber(row.totalHours)}
-                    </td>
-                    <td className="p-2 text-right">
-                      {formatCurrency(row.totalCost)}
-                    </td>
+                    <td className="p-2 text-right">{formatNumber(row.totalHours)}</td>
+                    <td className="p-2 text-right">{formatCurrency(row.totalCost)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -508,21 +449,19 @@ function DomainCard({
   linkLabel,
 }) {
   return (
-    <div
-      className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${gradient} text-white p-4 shadow-md`}
-    >
+    <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${gradient} text-white p-4 shadow-md`}>
       <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top,_white,_transparent_60%)]" />
       <div className="relative space-y-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.15em] text-white/80">
-            {title}
-          </p>
+          <p className="text-[11px] uppercase tracking-[0.15em] text-white/80">{title}</p>
           <p className="mt-1 text-[11px] text-white/80">{description}</p>
         </div>
+
         <div>
           <p className="text-xs text-white/70">{mainLabel}</p>
           <p className="mt-1 text-2xl font-semibold">{mainValue}</p>
         </div>
+
         <div className="grid grid-cols-2 gap-2 text-[11px]">
           {items?.map((item) => (
             <div key={item.label} className="flex flex-col">
@@ -531,6 +470,7 @@ function DomainCard({
             </div>
           ))}
         </div>
+
         {link && (
           <div>
             <Link

@@ -2,7 +2,7 @@
 import { fetchApi } from '@/lib/api';
 
 export default async function WorkorderPage() {
-  const scrap = await fetchApi('/workorder/scrap-summary');
+  const scrap = await fetchApi('/api/workorder/scrap-summary');
 
   return (
     <div className="space-y-6">

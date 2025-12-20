@@ -2,7 +2,7 @@
 import { fetchApi } from '@/lib/api';
 
 export default async function WorkorderRoutingPage() {
-  const data = await fetchApi('/workorderrouting/cost-by-location');
+  const data = await fetchApi('/api/workorderrouting/cost-by-location');
 
   return (
     <div className="space-y-6">

@@ -112,9 +112,6 @@ export default function SalespersonPerformanceBarChart({ data = [] }) {
               </p>
             </div>
           </div>
-          <p className="mt-1 text-[10px] text-slate-400">
-            Klik salesperson lain di chart untuk mengganti fokus.
-          </p>
         </div>
       )}
     </div>
