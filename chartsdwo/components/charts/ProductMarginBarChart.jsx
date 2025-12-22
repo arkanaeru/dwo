@@ -76,7 +76,7 @@ export default function ProductMarginBarChart({
               return [
                 value.toLocaleString('id-ID', {
                   style: 'currency',
-                  currency: 'IDR',
+                  currency: 'USD',
                   maximumFractionDigits: 0,
                 }),
                 'Margin',
@@ -86,7 +86,7 @@ export default function ProductMarginBarChart({
               return [
                 value.toLocaleString('id-ID', {
                   style: 'currency',
-                  currency: 'IDR',
+                  currency: 'USD',
                   maximumFractionDigits: 0,
                 }),
                 'Revenue',

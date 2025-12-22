@@ -8,7 +8,7 @@ const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const salesRoutes = require('./routes/sales');
 const workorderRoutes = require('./routes/workorder');
-const routingRoutes = require('./routes/workorderrouting');
+const workorderRouting = require('./routes/workorderrouting');
 
 // optional: protek semua API selain /api/auth
 const simpleAuth = require('./middleware/auth');
@@ -34,7 +34,7 @@ app.use(simpleAuth);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/workorder', workorderRoutes);
-app.use('/api/workorderrouting', routingRoutes);
+app.use('/api/workorderrouting', workorderRouting);
 
 app.get('/', (req, res) => {
   res.json({
@@ -50,7 +50,17 @@ app.get('/', (req, res) => {
         '/api/sales/margin-by-product',
       ],
       workorder: ['/api/workorder/scrap-summary'],
-      workorderrouting: ['/api/workorderrouting/cost-by-location'],
+      workorderrouting: [
+        '/api/workorderrouting/top-cards', 
+        '/api/workorderrouting/variance-by-location',
+        '/api/workorderrouting/variance-by-location/detail',
+        '/api/workorderrouting/resource-efficiency',
+        '/api/workorderrouting/performance-table',
+        '/api/workorderrouting/operation-delay', 
+        '/api/workorderrouting/location-cost-share', 
+        '/api/workorderrouting/sequence-cost-flow', 
+        '/api/workorderrouting/location-efficiency-profile',
+      ],
     },
   });
 });

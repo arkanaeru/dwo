@@ -16,7 +16,7 @@ function formatCurrency(value) {
   if (value == null) return '-';
   return value.toLocaleString('id-ID', {
     style: 'currency',
-    currency: 'IDR',
+    currency: 'USD',
     maximumFractionDigits: 0,
   });
 }
